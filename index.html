@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Junk meter</title>
+<title>Sadham’s spend &amp; strength</title>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#f1edff;--card:#fff;--ink:#1f1640;--mute:#6b6488;--line:#ddd6f3;--push:#ff6b57;--squat:#4b6bff;--plank:#0fa67a;--junk:#e8327c}
@@ -27,17 +27,26 @@ textarea,input.w{width:100%}button{cursor:pointer}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:.4rem;padding:.6rem .6rem calc(.6rem + env(safe-area-inset-bottom));background:var(--card)}
 nav button{flex:1;border:0;font-weight:600}
 [hidden]{display:none!important}
+header{display:flex;align-items:center;justify-content:space-between}header h1{font-size:1.25rem;margin:0}header button{border:0;background:none;padding:.25rem}
+nav{display:flex;gap:.4rem;margin:.4rem 0 .6rem}nav button{flex:1;font-weight:600;padding:.4rem}
+main{padding:.6rem .75rem;height:100dvh;display:flex;flex-direction:column}
+#add{flex:1;display:flex;flex-direction:column;gap:.5rem;min-height:0}#stats{flex:1;overflow:auto;min-height:0}
+#add .card{margin:0;padding:.5rem .7rem;border-radius:14px;border-top-width:0;border-left:5px solid var(--c,var(--junk))}
+#moves{display:flex;flex-direction:column;gap:.4rem}
+.top{display:flex;justify-content:space-between;margin-bottom:.3rem}
+#add .taps button{padding:.4rem 0}
+.spend{flex:1;display:flex;flex-direction:column;gap:.4rem;min-height:9rem}
+#box{flex:1;min-height:3.5rem;resize:none}#preview{overflow:auto;max-height:28dvh}#save{margin:0;padding:.4rem}
+#mini .big{font-size:2rem}#mini p{margin:.15rem 0}
+dialog{width:min(92vw,26rem);border:0;border-radius:16px;background:var(--card);color:var(--ink)}
+#status{margin:0;text-align:center;font-size:.75rem}
 </style></head><body><main>
+<header><h1>Sadham’s spend &amp; strength</h1><button id="gear" aria-label="Settings">⚙️</button></header>
+<nav><button data-t="add">➕ Inputs</button><button data-t="money">🍕 Money</button><button data-t="moves">💪 Exercise</button></nav>
 <div id="add">
-<h1>Today</h1><div id="moves"></div>
-<div class="card"><h2>💸 Dump your spends</h2>
-<textarea id="box" rows="3" placeholder="mon pizza 350, juice 80&#10;fuel 500"></textarea><div id="preview"></div><button class="go" id="save">Save</button></div>
-<details class="card"><summary>⚙️ Settings</summary>
-<p>Monthly junk pot (₹)<input class="w" id="pot" type="number"></p>
-<p>Shoe price (₹)<input class="w" id="shoe" type="number"></p>
-<p>Categories, one per line, junk first<textarea id="cats" rows="4"></textarea></p>
-<button class="go" id="saveCfg">Save settings</button>
-<p>Passcode<input class="w" id="key" type="password"></p><button id="connect">Connect this device</button></details>
+<div id="moves"></div>
+<div class="card spend"><textarea id="box" aria-label="Spends" placeholder="Spends: mon pizza 350, juice 80, fuel 500"></textarea><div id="preview"></div><button class="go" id="save">Save</button></div>
+<div class="card" id="mini"></div>
 <p class="mute" id="status"></p>
 </div>
 <div id="stats" hidden><h1 id="title"></h1>
@@ -45,7 +54,13 @@ nav button{flex:1;border:0;font-weight:600}
 <div class="seg"><button id="prev" aria-label="Previous">‹</button><b id="label" style="flex:4;text-align:center;align-self:center"></b><button id="next" aria-label="Next">›</button></div>
 <div id="out"></div></div>
 </main>
-<nav><button data-t="add">➕ Add</button><button data-t="money">🍕 Money</button><button data-t="moves">💪 Exercise</button></nav>
+<dialog id="set">
+<p>Monthly junk pot (₹)<input class="w" id="pot" type="number"></p>
+<p>Shoe price (₹)<input class="w" id="shoe" type="number"></p>
+<p>Categories, one per line, junk first<textarea id="cats" rows="4"></textarea></p>
+<button class="go" id="saveCfg">Save settings</button>
+<p>Passcode<input class="w" id="key" type="password"></p><button id="connect">Connect this device</button>
+<form method="dialog"><button class="go">Close</button></form></dialog>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -133,7 +148,9 @@ function moves(){
     const month=sum(all.filter(e=>e.d.startsWith(t.slice(0,7))&&e.d<t))/div;
     const days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
     const goal=on?Math.max(0,x.plan[m]-month)/(days-now.getDate()+1):x.plan[0]/31;
-    return card(k,`<h2>${x.icon} ${x.name}</h2><p><b>${num(done)}</b> of ${num(Math.ceil(goal*10)/10)}${x.div?' min':''} today ${goal&&done>=goal?'✅':''}${on?'':' <span class="mute">(warm-up, starts 1 Jan)</span>'}</p>${bar(goal?done/goal*100:100)}<div class="taps">${x.btn.map(([v,l])=>`<button data-x="${k}" data-v="${v}">${l}</button>`).join('')}<button class="undo" data-undo="${k}" aria-label="Undo last">↩</button></div>`)}).join('');
+    return card(k,`<div class="top"><b>${x.icon} ${x.name}</b><span>${num(done)} / ${num(Math.ceil(goal*10)/10)}${x.div?' min':''} ${goal&&done>=goal?'✅':on?'':'(warm-up)'}</span></div><div class="taps">${x.btn.map(([v,l])=>`<button data-x="${k}" data-v="${v}">${l}</button>`).join('')}<button class="undo" data-undo="${k}" aria-label="Undo last">↩</button></div>`)}).join('');
+  const total=sum(spent().filter(e=>e.c==cfg.cats[0]&&e.d.startsWith(t.slice(0,7)))),left=cfg.pot-total;
+  $('mini').innerHTML=`<div class="top"><span><span class="big">${rs(total)}</span> junk this month</span></div>${bar(total/cfg.pot*100)}<p>${left<0?`<b>${rs(-left)} over</b>`:`${rs(left)} left`} of ${rs(cfg.pot)}</p><p>🔥 ${num(total*3)} kcal = ${num(total*3/100)} km run · 👟 ${num(total/(cfg.shoe||10000))} shoes</p>`;
 }
 
 function range(o){
@@ -205,6 +222,7 @@ $('box').oninput=parse;
 $('preview').onchange=e=>draft[e.target.dataset.i].c=e.target.value;
 $('save').onclick=()=>{if(!draft.length)return;draft.forEach(e=>push({add:{...e,id:id()}}));$('box').value='';parse();done()};
 $('saveCfg').onclick=()=>{const c=$('cats').value.split('\n').map(s=>s.trim()).filter(Boolean);push({cfg:{pot:+$('pot').value||5000,shoe:+$('shoe').value||10000,cats:c.length?c:DEF.cats}});fill();done()};
+$('gear').onclick=()=>$('set').showModal();
 $('connect').onclick=async()=>{key=$('key').value.trim();keep('k',key);await sync();fill()};
 window.onfocus=window.ononline=sync;
 fill();render();sync();
