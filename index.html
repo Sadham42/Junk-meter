@@ -1,61 +1,59 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Junk meter</title>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#e9e4ee;--paper:#fff;--ink:#24172e;--mute:#6d6176;--hot:#d0174f;--line:#cfc5d6}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#19111f;--paper:#261b2f;--ink:#f3edf6;--mute:#b3a6bc;--hot:#ff5c8a;--line:#47384f}}
+:root{color-scheme:light;--bg:#f1edff;--card:#fff;--ink:#1f1640;--mute:#6b6488;--line:#ddd6f3;--push:#ff6b57;--squat:#4b6bff;--plank:#0fa67a;--junk:#e8327c}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#140f27;--card:#211a3b;--ink:#f2efff;--mute:#aca5c9;--line:#3a315c}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Bricolage Grotesque',system-ui,sans-serif}
-main{max-width:30rem;margin:auto;padding:1rem}
-section,details{background:var(--paper);padding:1rem;margin-bottom:1rem;border-radius:6px}
-h2{font-size:1rem;margin:0 0 .5rem}
-textarea,input,select,button{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:.5rem}
-textarea,input.w{width:100%}
-button{cursor:pointer}
-.go{background:var(--ink);color:var(--paper);width:100%;font-weight:600;margin-top:.5rem}
-.big{font-size:4.2rem;font-weight:800;color:var(--hot);line-height:1}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1rem 1rem 6rem}
+.card{background:var(--card);border-radius:20px;padding:1rem;margin-bottom:.9rem;border-top:6px solid var(--c,var(--junk))}
+h1{font-size:1.6rem;margin:.25rem 0 1rem}h2{margin:0 0 .5rem;font-size:1.1rem}
+textarea,input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.55rem}
+textarea,input.w{width:100%}button{cursor:pointer}
+.taps{display:flex;gap:.5rem}.taps button{flex:1;background:var(--c);border:0;color:#fff;font-weight:800;padding:.8rem 0}
+.taps button:active{transform:scale(.95)}.taps .undo{flex:0 0 3rem;background:var(--line);color:var(--ink)}
+.go{width:100%;background:var(--ink);color:var(--card);font-weight:600;margin-top:.5rem}
+.big{font-size:3rem;font-weight:800;color:var(--c,var(--junk));line-height:1.1}
 .mute{color:var(--mute);font-size:.875rem}
-.pot{height:1.5rem;border:2px solid var(--ink);border-radius:4px;margin:.75rem 0 .25rem}
-.pot i{display:block;height:100%;background:var(--hot)}
-.row{display:flex;gap:.5rem;align-items:center;justify-content:space-between;padding:.4rem 0;border-bottom:1px dashed var(--line)}
-.row span:first-child{flex:1;overflow-wrap:anywhere}
-summary{cursor:pointer;font-weight:600}
+.bar{height:12px;background:var(--line);border-radius:9px;overflow:hidden;margin:.5rem 0}.bar i{display:block;height:100%;background:var(--c,var(--junk))}
+.chart{display:flex;align-items:flex-end;gap:2px;height:110px;margin-top:.75rem}.chart i{flex:1;background:var(--c,var(--junk));border-radius:4px 4px 0 0;min-height:2px}
+.axis{display:flex;justify-content:space-between}
+.row{display:flex;gap:.5rem;justify-content:space-between;align-items:center;padding:.45rem 0;border-bottom:1px solid var(--line)}.row span:first-child{flex:1;overflow-wrap:anywhere}
+.seg{display:flex;gap:.4rem;margin-bottom:.9rem}.seg button{flex:1}
+[aria-pressed=true]{background:var(--ink);color:var(--card)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:.4rem;padding:.6rem .6rem calc(.6rem + env(safe-area-inset-bottom));background:var(--card)}
+nav button{flex:1;border:0;font-weight:600}
+[hidden]{display:none!important}
 </style></head><body><main>
-
-<section>
-<h2>Dump your spends</h2>
-<textarea id="box" rows="4" placeholder="mon pizza 350, juice 80&#10;yesterday shawarma 180&#10;fuel 500"></textarea>
-<div id="preview"></div>
-<button class="go" id="save">Save</button>
-</section>
-
-<section id="damage"></section>
-
-<details><summary>History</summary><div id="history"></div></details>
-
-<details><summary>Settings</summary>
+<div id="add">
+<h1>Today</h1><div id="moves"></div>
+<div class="card"><h2>💸 Dump your spends</h2>
+<textarea id="box" rows="3" placeholder="mon pizza 350, juice 80&#10;fuel 500"></textarea><div id="preview"></div><button class="go" id="save">Save</button></div>
+<details class="card"><summary>⚙️ Settings</summary>
 <p>Monthly junk pot (₹)<input class="w" id="pot" type="number"></p>
-<p>Calories per ₹100 of junk (rough guess)<input class="w" id="kcal" type="number"></p>
-<p>Calories you burn per km<input class="w" id="perkm" type="number"></p>
-<p>Categories, one per line. Keep "junk" first.<textarea id="cats" rows="4"></textarea></p>
-<p>Things it could buy, as name = price<textarea id="goals" rows="4"></textarea></p>
+<p>Shoe price (₹)<input class="w" id="shoe" type="number"></p>
+<p>Categories, one per line, junk first<textarea id="cats" rows="4"></textarea></p>
 <button class="go" id="saveCfg">Save settings</button>
-<p>Passcode<input class="w" id="key" type="password"></p>
-<button id="connect">Connect this device</button>
-</details>
+<p>Passcode<input class="w" id="key" type="password"></p><button id="connect">Connect this device</button></details>
 <p class="mute" id="status"></p>
+</div>
+<div id="stats" hidden><h1 id="title"></h1>
+<div class="seg" id="seg"><button data-p="week">Week</button><button data-p="month">Month</button><button data-p="year">Year</button></div>
+<div class="seg"><button id="prev" aria-label="Previous">‹</button><b id="label" style="flex:4;text-align:center;align-self:center"></b><button id="next" aria-label="Next">›</button></div>
+<div id="out"></div></div>
 </main>
+<nav><button data-t="add">➕ Add</button><button data-t="money">🍕 Money</button><button data-t="moves">💪 Exercise</button></nav>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const rs=n=>'₹'+Math.round(n).toLocaleString('en-IN');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-const DEF={pot:5000,kcal:400,perkm:70,cats:['junk','fuel','shopping'],goals:[['Running shoes',10000],['Weekend in Ooty',8000],['Dubai return flight',30000],['Everest Base Camp trek',80000]]};
+const DEF={pot:5000,shoe:10000,cats:['junk','fuel','shopping']};
 let entries=load('e',[]),cfg=load('c',DEF),queue=load('q',[]),key=load('k',''),busy=false,draft=[];
-
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const MONTHS='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
 const DATE=/\b(today|yesterday|(?:sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)(?:day|sday|nesday|rsday|urday)?|(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|(\d{1,2})\/(\d{1,2}))\b:?/i;
@@ -70,7 +68,7 @@ function toDate(m){
 }
 function guess(t){
   const s=t.toLowerCase();
-  const old=[...entries].reverse().find(e=>e.t.toLowerCase()==s);
+  const old=[...entries].reverse().find(e=>e.t&&e.t.toLowerCase()==s);
   if(old)return old.c;
   const c=cfg.cats.find(c=>s.includes(c.toLowerCase()));
   if(c)return c;
@@ -113,43 +111,101 @@ async function sync(){
   }catch(e){busy=false;$('status').textContent=e===401?'Wrong passcode. Fix it in Settings.':'Not synced. Saved here, will retry. If this is new, check the Vercel setup.'}
 }
 
+
+// monthly targets for 2027, Jan to Dec. Plank is in minutes.
+const EX={
+push:{name:'Push-ups',icon:'🔥',btn:[[5,'+5'],[10,'+10']],plan:[350,400,500,550,600,650,700,750,800,850,900,950]},
+squat:{name:'Squats',icon:'🦵',btn:[[10,'+10'],[15,'+15'],[20,'+20']],plan:[500,600,700,800,900,1000,1100,1150,1200,1300,1350,1400]},
+plank:{name:'Plank',icon:'🧘',btn:[[30,'+30s'],[45,'+45s'],[60,'+1m']],plan:[30,35,40,45,45,50,55,55,60,60,60,65],div:60}};
+let tab='add',per='week',off=0;
+const sum=a=>a.reduce((s,e)=>s+e.a,0);
+const num=n=>(Math.round(n*10)/10).toLocaleString('en-IN');
+const ex=k=>entries.filter(e=>e.x==k);
+const spent=()=>entries.filter(e=>!e.x);
+const within=(l,a,b)=>l.filter(e=>e.d>=iso(a)&&e.d<=iso(b));
+const card=(c,h)=>`<div class="card" style="--c:var(--${c})">${h}</div>`;
+const bar=p=>`<div class="bar"><i style="width:${Math.min(100,p||0)}%"></i></div>`;
+
+function moves(){
+  const now=new Date(),t=iso(now),on=now.getFullYear()>=2027,m=on?now.getMonth():0;
+  $('moves').innerHTML=Object.entries(EX).map(([k,x])=>{
+    const div=x.div||1,all=ex(k),done=sum(all.filter(e=>e.d==t))/div;
+    const month=sum(all.filter(e=>e.d.startsWith(t.slice(0,7))&&e.d<t))/div;
+    const days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+    const goal=on?Math.max(0,x.plan[m]-month)/(days-now.getDate()+1):x.plan[0]/31;
+    return card(k,`<h2>${x.icon} ${x.name}</h2><p><b>${num(done)}</b> of ${num(Math.ceil(goal*10)/10)}${x.div?' min':''} today ${goal&&done>=goal?'✅':''}${on?'':' <span class="mute">(warm-up, starts 1 Jan)</span>'}</p>${bar(goal?done/goal*100:100)}<div class="taps">${x.btn.map(([v,l])=>`<button data-x="${k}" data-v="${v}">${l}</button>`).join('')}<button class="undo" data-undo="${k}" aria-label="Undo last">↩</button></div>`)}).join('');
+}
+
+function range(o){
+  const n=new Date(),y=n.getFullYear(),m=n.getMonth();
+  if(per=='year')return[new Date(y+o,0,1),new Date(y+o,11,31)];
+  if(per=='month')return[new Date(y,m+o,1),new Date(y,m+o+1,0)];
+  const d=n.getDate()-(n.getDay()+6)%7+o*7;
+  return[new Date(y,m,d),new Date(y,m,d+6)];
+}
+function chart(list,a,b,div=1){
+  const v=[];
+  if(per=='year')for(let i=0;i<12;i++)v.push(sum(within(list,new Date(a.getFullYear(),i,1),new Date(a.getFullYear(),i+1,0))));
+  else for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1))v.push(sum(within(list,d,d)));
+  const max=Math.max(...v,1),name=i=>per=='year'?MONTHS[i]:per=='week'?'MTWTFSS'[i]:i+1;
+  return`<div class="chart">${v.map((n,i)=>`<i style="height:${n/max*100}%" title="${name(i)}: ${num(n/div)}"></i>`).join('')}</div><div class="axis mute">${per=='month'?`<span>1</span><span>${v.length}</span>`:v.map((_,i)=>`<span>${per=='year'?MONTHS[i][0]:name(i)}</span>`).join('')}</div>`;
+}
+// compare with the same number of days of the previous period
+function versus(list,a,b,div,fmt){
+  const [pa,pb]=range(off-1);
+  if(off==0){const days=Math.round((new Date().setHours(0,0,0,0)-a)/864e5);const c=new Date(pa);c.setDate(c.getDate()+days);if(c<pb)pb.setTime(c)}
+  const d=(sum(within(list,a,b))-sum(within(list,pa,pb)))/div;
+  return`<p class="mute">${d?`${d>0?'▲':'▼'} ${fmt(Math.abs(d))} ${d>0?'more':'less'} than`:'Same as'} the ${off?'previous':'same point last'} ${per}</p>`;
+}
+
+function money(a,b){
+  const all=spent(),junk=all.filter(e=>e.c==cfg.cats[0]),total=sum(within(junk,a,b));
+  const pot=per=='month'?cfg.pot:per=='year'?cfg.pot*12:cfg.pot*7/30;
+  const kcal=total*3,list=within(all,a,b).sort((x,y)=>y.d.localeCompare(x.d));
+  return card('junk',`<h2>Junk</h2><div class="big">${rs(total)}</div>${bar(total/pot*100)}<div>${total>pot?`<b>${rs(total-pot)} over</b>`:`${rs(pot-total)} left`} of ${rs(pot)}</div>${versus(junk,a,b,1,rs)}${chart(junk,a,b)}`)
+  +card('push',`<h2>The damage</h2><p><b>${num(kcal)} kcal</b>, or <b>${num(kcal/100)} km</b> of running to burn it off.</p><p>👟 <b>${num(total/cfg.shoe)}</b> pairs of shoes.</p>`)
+  +card('squat',`<h2>Where it went</h2>${cfg.cats.map(c=>`<div class="row"><span>${esc(c)}</span><b>${rs(sum(within(all.filter(e=>e.c==c),a,b)))}</b></div>`).join('')}`)
+  +card('plank',`<h2>Entries</h2>${list.map(e=>`<div class="row"><span>${esc(e.t)} <span class="mute">${e.d}, ${esc(e.c)}</span></span><b>${rs(e.a)}</b><button data-del="${esc(e.id)}" aria-label="Delete">✕</button></div>`).join('')||'<p class="mute">Nothing logged here.</p>'}`);
+}
+function body(a,b){
+  return Object.entries(EX).map(([k,x])=>{
+    const all=ex(k),div=x.div||1,unit=x.div?' min':'',total=sum(within(all,a,b))/div;
+    const year=sum(all.filter(e=>e.d.startsWith('2027')))/div,goal=x.plan.reduce((s,n)=>s+n);
+    const day=Math.min(365,Math.max(0,Math.floor((Date.now()-new Date(2027,0,1))/864e5)+1));
+    let due=0,left=day;x.plan.forEach((n,i)=>{const len=new Date(2027,i+1,0).getDate(),use=Math.min(len,Math.max(0,left));due+=n*use/len;left-=len});
+    const days=new Set(within(all,a,b).map(e=>e.d)).size;
+    return card(k,`<h2>${x.icon} ${x.name}</h2><div class="big">${num(total)}${unit}</div><p>Done on ${days} days</p>${versus(all,a,b,div,n=>num(n)+unit)}${chart(all,a,b,div)}<p>2027: <b>${num(year)}</b> of ${num(goal)}${unit}</p>${bar(year/goal*100)}<p class="mute">${day?`${year>=due?'Ahead':'Behind'} by ${num(Math.abs(year-due))}${unit}`:'The count starts 1 Jan 2027'}</p>`)}).join('');
+}
 function render(){
-  const now=new Date(),today=iso(now),mon=today.slice(0,7),day=now.getDate();
-  const days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
-  const junk=entries.filter(e=>e.c==cfg.cats[0]),mine=junk.filter(e=>e.d.startsWith(mon));
-  const total=mine.reduce((s,e)=>s+e.a,0),left=cfg.pot-total,pace=total/day*days,year=pace*12;
-  const kcal=total*cfg.kcal/100,km=kcal/cfg.perkm;
-  const first=entries.map(e=>e.d).sort()[0]||today;
-  const from=first.startsWith(mon)?+first.slice(8):1,clean=day-from+1-new Set(mine.filter(e=>e.d<=today).map(e=>e.d)).size;
-  const others=cfg.cats.slice(1).map(c=>`<div class="row"><span>${esc(c)}</span><b>${rs(entries.filter(e=>e.c==c&&e.d.startsWith(mon)).reduce((s,e)=>s+e.a,0))}</b></div>`).join('');
-  $('damage').innerHTML=`<h2>Junk this month</h2><div class="big">${rs(total)}</div>
-  <div class="pot" role="img" aria-label="Pot used"><i style="width:${Math.min(100,total/cfg.pot*100||0)}%"></i></div>
-  <div>${left>=0?`${rs(left)} left for ${days-day+1} days`:`<b>Pot empty. ${rs(-left)} over.</b>`}</div>
-  <p>That's about <b>${Math.round(kcal).toLocaleString('en-IN')} kcal</b>, or <b>${Math.round(km)} km</b> of running to burn (${(km/42.2).toFixed(1)} marathons).</p>
-  <p>At this pace: <b>${rs(pace)}</b> this month, <b>${rs(year)}</b> a year. A year of it could buy:</p>
-  ${cfg.goals.map(([n,p])=>`<div class="row"><span>${esc(n)}</span><b>${(year/p).toFixed(1)}×</b></div>`).join('')}
-  <p>${clean} junk-free days this month (days with nothing logged count).</p>${others}`;
-  $('history').innerHTML=[...entries].sort((a,b)=>b.d.localeCompare(a.d)).slice(0,60).map(e=>`<div class="row"><span>${esc(e.t)} <span class="mute">${e.d}, ${esc(e.c)}</span></span><b>${rs(e.a)}</b><button data-del="${esc(e.id)}" aria-label="Delete">✕</button></div>`).join('')||'<p class="mute">Nothing yet. Type a spend above.</p>';
+  moves();
+  $('add').hidden=tab!='add';$('stats').hidden=tab=='add';
+  document.querySelectorAll('[data-t]').forEach(e=>e.setAttribute('aria-pressed',e.dataset.t==tab));
+  document.querySelectorAll('[data-p]').forEach(e=>e.setAttribute('aria-pressed',e.dataset.p==per));
+  if(tab=='add')return;
+  const [a,b]=range(off),f=d=>d.toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+  $('title').textContent=tab=='money'?'Money':'Exercise';
+  $('label').textContent=per=='year'?a.getFullYear():per=='month'?a.toLocaleDateString('en-IN',{month:'long',year:'numeric'}):`${f(a)} to ${f(b)}`;
+  $('next').disabled=off>=0;
+  $('out').innerHTML=(tab=='money'?money:body)(a,b);
 }
-function fill(){
-  $('pot').value=cfg.pot;$('kcal').value=cfg.kcal;$('perkm').value=cfg.perkm;$('key').value=key;
-  $('cats').value=cfg.cats.join('\n');$('goals').value=cfg.goals.map(g=>g.join(' = ')).join('\n');
-}
+const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function fill(){$('pot').value=cfg.pot;$('shoe').value=cfg.shoe||10000;$('cats').value=cfg.cats.join('\n');$('key').value=key;cfg.shoe||=10000}
+function done(){render();sync()}
+document.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.t){tab=d.t;off=0;render();scrollTo(0,0)}
+  if(d.p){per=d.p;off=0;render()}
+  if(d.x){push({add:{id:id(),d:iso(new Date()),x:d.x,a:+d.v,ts:Date.now()}});done()}
+  if(d.undo){const l=ex(d.undo).filter(e=>e.d==iso(new Date())).sort((a,b)=>a.ts-b.ts).pop();if(l){push({del:l.id});done()}}
+  if(d.del){push({del:d.del});done()}
+};
+$('prev').onclick=()=>{off--;render()};
+$('next').onclick=()=>{off++;render()};
 $('box').oninput=parse;
 $('preview').onchange=e=>draft[e.target.dataset.i].c=e.target.value;
-$('save').onclick=()=>{
-  if(!draft.length)return;
-  draft.forEach(e=>push({add:{...e,id:Date.now().toString(36)+Math.random().toString(36).slice(2,8)}}));
-  $('box').value='';parse();render();sync();
-};
-$('history').onclick=e=>{const id=e.target.dataset.del;if(id){push({del:id});render();sync()}};
-$('saveCfg').onclick=()=>{
-  const cats=$('cats').value.split('\n').map(s=>s.trim()).filter(Boolean);
-  push({cfg:{pot:+$('pot').value||5000,kcal:+$('kcal').value||400,perkm:+$('perkm').value||70,cats:cats.length?cats:DEF.cats,
-    goals:$('goals').value.split('\n').map(l=>l.split('=')).filter(p=>p[0].trim()&&+p[1]>0).map(p=>[p[0].trim(),+p[1]])}});
-  render();fill();sync();
-};
+$('save').onclick=()=>{if(!draft.length)return;draft.forEach(e=>push({add:{...e,id:id()}}));$('box').value='';parse();done()};
+$('saveCfg').onclick=()=>{const c=$('cats').value.split('\n').map(s=>s.trim()).filter(Boolean);push({cfg:{pot:+$('pot').value||5000,shoe:+$('shoe').value||10000,cats:c.length?c:DEF.cats}});fill();done()};
 $('connect').onclick=async()=>{key=$('key').value.trim();keep('k',key);await sync();fill()};
 window.onfocus=window.ononline=sync;
-render();fill();sync();
+fill();render();sync();
 </script></body></html>
