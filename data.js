@@ -1,10 +1,13 @@
 // Vercel function: stores data in Upstash Redis, locked by APP_PASSCODE
-const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+// also matches prefixed names such as STORAGE_KV_REST_API_URL
+const env = (...ends) => process.env[Object.keys(process.env).find(k => ends.some(e => k.endsWith(e)))];
+const URL_ = env('KV_REST_API_URL', 'REDIS_REST_URL');
+const TOKEN = env('KV_REST_API_TOKEN', 'REDIS_REST_TOKEN');
 
 module.exports = async (req, res) => {
-  const pass = process.env.APP_PASSCODE;
-  if (!URL_ || !TOKEN || !pass) return res.status(500).json({ error: 'setup' });
+  const pass = (process.env.APP_PASSCODE || '').trim();
+  if (!URL_ || !TOKEN) return res.status(500).json({ error: 'Database is not connected in Vercel' });
+  if (!pass) return res.status(500).json({ error: 'APP_PASSCODE is missing in Vercel' });
   if (req.method !== 'POST') return res.status(405).end();
   if (req.headers['x-key'] !== encodeURIComponent(pass)) return res.status(401).json({ error: 'passcode' });
 
