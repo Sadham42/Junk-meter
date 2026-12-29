@@ -45,6 +45,7 @@ dialog{width:min(92vw,26rem);border:0;border-radius:16px;background:var(--card);
 main{height:auto;min-height:100dvh}#stats{overflow:visible}.spend{min-height:8rem}
 .week{display:flex;gap:4px;margin:.35rem 0}.week i{flex:1;height:14px;border-radius:4px;background:var(--line)}.week i.on{background:var(--plank)}
 .camp{display:flex;gap:.3rem;align-items:center;margin:.3rem 0}.camp span{flex:1}.camp button{width:2.6rem;padding:.3rem 0}.camp .got{background:var(--plank);color:#fff}.camp button:disabled{opacity:.4}
+#moves .bar{height:8px;margin:0 0 .4rem}.bar i{transition:width .3s}
 </style></head><body><main>
 <header><h1>Sadham’s spend &amp; strength</h1><button id="gear" aria-label="Settings">⚙️</button></header>
 <nav><button data-t="add">➕ Inputs</button><button data-t="money">🍕 Money</button><button data-t="moves">💪 Exercise</button></nav>
@@ -65,7 +66,7 @@ main{height:auto;min-height:100dvh}#stats{overflow:visible}.spend{min-height:8re
 <p>Categories, one per line, junk first<textarea id="cats" rows="4"></textarea></p>
 <button class="go" id="saveCfg">Save settings</button>
 <p>Passcode<input class="w" id="key" type="password"></p><button id="connect">Connect this device</button><p id="msg" role="status"></p>
-<form method="dialog"><p id="msg" role="status"></p><button class="go">Close</button></form></dialog>
+<button id="logout" style="width:100%">Log out</button><form method="dialog"><button class="go">Close</button></form></dialog>
 <div id="lock" hidden style="position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:.75rem;padding:2rem">
 <h2>🔒 Sadham’s spend &amp; strength</h2><input class="w" type="password" id="pw" placeholder="Password" aria-label="Password"><button class="go" id="unlock">Open</button><p id="lockmsg" role="status"></p></div>
 <script>
@@ -169,7 +170,7 @@ function moves(){
   const t=$('date').value,now=iso(new Date()),w=Math.floor(index(t)/7),gw=clamp(w,51);
   $('moves').innerHTML=Object.entries(EX).map(([k,x])=>{
     const done=sum(ex(k).filter(e=>e.d==t)),min=Math.ceil(goal(k,gw)/7);
-    return card(k,`<div class="top"><b>${x.icon} ${x.name}</b><span>${done}${x.du} / ${min}${x.du} ${done>=min?'✅':''}</span></div><div class="taps">${x.btn.map(([v,l])=>`<button data-x="${k}" data-v="${v}">${l}</button>`).join('')}<button class="undo" data-undo="${k}" aria-label="Undo last">↩</button></div>`)}).join('');
+    return card(k,`<div class="top"><b>${x.icon} ${x.name}</b><span>${done}${x.du} / ${min}${x.du} ${done>=min?'✅':''}</span></div>${bar(min?done/min*100:100)}<div class="taps">${x.btn.map(([v,l])=>`<button data-x="${k}" data-v="${v}">${l}</button>`).join('')}<button class="undo" data-undo="${k}" aria-label="Undo last">↩</button></div>`)}).join('');
   let run=0,d=new Date();if(!full(iso(d)))d.setDate(d.getDate()-1);
   while(full(iso(d))){run++;d.setDate(d.getDate()-1)}
   const n=logged(w);
@@ -282,6 +283,7 @@ $('unlock').onclick=async()=>{
   if(m.startsWith('Synced')){keep('k',key);fill();$('lock').hidden=true}
   else{key='';$('lockmsg').textContent=m}
 };
+$('logout').onclick=()=>{key='';keep('k',key);$('pw').value=$('key').value=$('lockmsg').textContent='';$('set').close();$('lock').hidden=false};
 $('pw').onkeydown=e=>{if(e.key=='Enter')$('unlock').click()};
 fill();render();sync();
 </script></body></html>
