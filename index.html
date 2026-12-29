@@ -66,6 +66,8 @@ main{height:auto;min-height:100dvh}#stats{overflow:visible}.spend{min-height:8re
 <button class="go" id="saveCfg">Save settings</button>
 <p>Passcode<input class="w" id="key" type="password"></p><button id="connect">Connect this device</button><p id="msg" role="status"></p>
 <form method="dialog"><p id="msg" role="status"></p><button class="go">Close</button></form></dialog>
+<div id="lock" hidden style="position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:.75rem;padding:2rem">
+<h2>🔒 Sadham’s spend &amp; strength</h2><input class="w" type="password" id="pw" placeholder="Password" aria-label="Password"><button class="go" id="unlock">Open</button><p id="lockmsg" role="status"></p></div>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -272,5 +274,14 @@ $('saveCfg').onclick=()=>{const c=$('cats').value.split('\n').map(s=>s.trim()).f
 $('gear').onclick=()=>$('set').showModal();
 $('connect').onclick=async()=>{key=$('key').value.trim();keep('k',key);if(!key)return say('Type the passcode first.');say('Connecting…');await sync();fill()};
 window.onfocus=window.ononline=sync;
+$('lock').hidden=!!key;
+$('unlock').onclick=async()=>{
+  key=$('pw').value.trim();if(!key)return;
+  $('lockmsg').textContent='Checking…';await sync();
+  const m=$('msg').textContent;
+  if(m.startsWith('Synced')){keep('k',key);fill();$('lock').hidden=true}
+  else{key='';$('lockmsg').textContent=m}
+};
+$('pw').onkeydown=e=>{if(e.key=='Enter')$('unlock').click()};
 fill();render();sync();
 </script></body></html>
