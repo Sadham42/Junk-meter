@@ -46,6 +46,8 @@ main{height:auto;min-height:100dvh}#stats{overflow:visible}.spend{min-height:8re
 .week{display:flex;gap:4px;margin:.35rem 0}.week i{flex:1;height:14px;border-radius:4px;background:var(--line)}.week i.on{background:var(--plank)}
 .camp{display:flex;gap:.3rem;align-items:center;margin:.3rem 0}.camp span{flex:1}.camp button{width:2.6rem;padding:.3rem 0}.camp .got{background:var(--plank);color:#fff}.camp button:disabled{opacity:.4}
 #moves .bar{height:8px;margin:0 0 .4rem}.bar i{transition:width .3s}
+#plan{width:min(96vw,30rem);max-height:90dvh;padding:.75rem}#plan table{width:100%;border-collapse:collapse;text-align:center;font-size:.85rem}
+#plan input{width:100%;min-width:0;padding:.25rem;text-align:center}#plan th{padding:.4rem .1rem}#plan .foot{position:sticky;bottom:-.75rem;background:var(--card);padding:.5rem 0;display:flex;gap:.4rem}#plan .foot button{flex:1}
 </style></head><body><main>
 <header><h1>Sadham’s spend &amp; strength</h1><button id="gear" aria-label="Settings">⚙️</button></header>
 <nav><button data-t="add">➕ Inputs</button><button data-t="money">🍕 Money</button><button data-t="moves">💪 Exercise</button></nav>
@@ -67,6 +69,7 @@ main{height:auto;min-height:100dvh}#stats{overflow:visible}.spend{min-height:8re
 <button class="go" id="saveCfg">Save settings</button>
 <p>Passcode<input class="w" id="key" type="password"></p><button id="connect">Connect this device</button><p id="msg" role="status"></p>
 <button id="logout" style="width:100%">Log out</button><form method="dialog"><button class="go">Close</button></form></dialog>
+<dialog id="plan"></dialog>
 <div id="lock" hidden style="position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:.75rem;padding:2rem">
 <h2>🔒 Sadham’s spend &amp; strength</h2><input class="w" type="password" id="pw" placeholder="Password" aria-label="Password"><button class="go" id="unlock">Open</button><p id="lockmsg" role="status"></p></div>
 <script>
@@ -227,7 +230,7 @@ function body(){
   const all=ws=>Object.keys(EX).every(k=>hit(k,ws));
   const c=cfg.claimed||{},btn=(key,open,label)=>`<button data-claim="${key}" class="${c[key]?'got':''}" ${open||c[key]?'':'disabled'}>${label}</button>`;
   const trail=CAMPS.map((name,m)=>{const ws4=weeks(m*4,4);return`<div class="camp"><span>${m+1}. ${name}</span>${ws4.map(w=>btn('w'+w,logged(w)==7,'⭐')).join('')}${btn('b'+m,ws4.every(w=>logged(w)==7),'🧩')}</div>`}).join('');
-  return`<p>All three goals met: <b>${weeks(0,52).filter(w=>all([w])).length}</b> weeks, <b>${weeks(0,13).filter(m=>all(weeks(m*4,4))).length}</b> months</p>`+cards+card('junk',`<h2>Your trail to base camp</h2><p class="mute">⭐ sticker for a full week, 🧩 new puzzle cube for 4 full weeks. Tap once you've given it to yourself. <a href="poster.html" style="color:inherit">Print the wall poster</a></p>${trail}`);
+  return`<button class="go" data-goals="1" style="margin:0 0 .9rem">📋 See and edit all weekly goals</button><p>All three goals met: <b>${weeks(0,52).filter(w=>all([w])).length}</b> weeks, <b>${weeks(0,13).filter(m=>all(weeks(m*4,4))).length}</b> months</p>`+cards+card('junk',`<h2>Your trail to base camp</h2><p class="mute">⭐ sticker for a full week, 🧩 new puzzle cube for 4 full weeks. Tap once you've given it to yourself. <a href="poster.html" style="color:inherit">Print the wall poster</a></p>${trail}`);
 }
 function editGoal(k){
   const x=EX[k],ws=span(off),v=prompt(`${x.name}: new ${per} goal${x.div>1?' in minutes':''}`,Math.round(target(k,ws)/x.div));
@@ -236,6 +239,17 @@ function editGoal(k){
   if(per=='year'){g[k]={year:n,start:x.start};for(const key in ov)if(key.startsWith(k+':'))delete ov[key]}
   else{const old=target(k,ws);let used=0;ws.forEach((w,i)=>{const part=i==ws.length-1?n-used:Math.round(old?n*goal(k,w)/old:n/ws.length);ov[k+':'+w]=part;used+=part})}
   push({cfg:{...cfg,ov,g}});done();
+}
+function plan(){
+  const keys=Object.keys(EX),val=(k,w)=>Math.round(goal(k,w)/EX[k].div*10)/10;
+  const tot=(k,ws)=>num(target(k,ws)/EX[k].div);
+  $('plan').innerHTML=`<h2>Weekly goals</h2><p class="mute">Year: ${tot('push',weeks(0,52))} push-ups, ${tot('squat',weeks(0,52))} squats, ${tot('plank',weeks(0,52))} min plank. Divide a week by 7 for the daily target.</p><table><tr><th>Week from</th><th>Push-ups</th><th>Squats</th><th>Plank (min)</th></tr>${CAMPS.map((c,m)=>{const ws=weeks(m*4,4);return`<tr><th style="text-align:left">${m+1}. ${c}</th>${keys.map(k=>`<th>${tot(k,ws)}</th>`).join('')}</tr>`+ws.map(w=>`<tr><td>W${w+1}, ${day(w*7).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</td>${keys.map(k=>`<td><input type="number" min="0" step="any" data-k="${k}" data-w="${w}" value="${val(k,w)}" aria-label="${EX[k].name} week ${w+1}"></td>`).join('')}</tr>`).join('')}).join('')}</table><div class="foot"><button data-plan="save" class="go" style="margin:0">Save</button><button data-plan="reset">Reset all</button><button data-plan="close">Close</button></div>`;
+}
+function planAction(a){
+  if(a=='close')return $('plan').close();
+  if(a=='reset'){if(!confirm('Go back to the original goals for every week?'))return;push({cfg:{...cfg,ov:{},g:{}}})}
+  else{const ov={...cfg.ov};$('plan').querySelectorAll('input').forEach(i=>{if(i.value!==i.defaultValue&&i.value!==''&&+i.value>=0)ov[i.dataset.k+':'+i.dataset.w]=Math.round(i.value*EX[i.dataset.k].div)});push({cfg:{...cfg,ov}})}
+  plan();done();
 }
 function render(){
   moves();
@@ -262,6 +276,8 @@ document.onclick=e=>{
   if(d.undo){const l=ex(d.undo).filter(e=>e.d==date).sort((a,b)=>a.ts-b.ts).pop();if(l){push({del:l.id});done()}}
   if(d.del){push({del:d.del});done()}
   if(d.edit)editGoal(d.edit);
+  if(d.goals){plan();$('plan').showModal()}
+  if(d.plan)planAction(d.plan);
   if(d.claim){push({cfg:{...cfg,claimed:{...cfg.claimed,[d.claim]:!cfg.claimed?.[d.claim]}}});done()}
 };
 $('date').value=$('date').max=iso(new Date());
