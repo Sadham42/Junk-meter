@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Home Sweet Home - Ramani Mayuri</title>
+<style>
+:root{color-scheme:light;--bg:#fbf3ea;--card:#fff;--ink:#3b2418;--mute:#806a5d;--line:#ead9ca;--a:#b8522f;--g:#2f7d5b}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1b120e;--card:#2a1d17;--ink:#f7ebe2;--mute:#b9a396;--line:#49352a;--a:#e8825c;--g:#5fc096}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1rem}
+h1{font:700 1.5rem Georgia,serif;text-align:center}h2{font-size:1.05rem;margin:0 0 .5rem}
+.card{background:var(--card);border-radius:18px;padding:1rem;margin-bottom:.9rem}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.55rem;width:100%;margin-bottom:.5rem}
+button{cursor:pointer}.go{background:var(--a);border:0;color:#fff;font-weight:700}
+.tabs{display:flex;gap:.4rem}[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.row{display:flex;justify-content:space-between;gap:.5rem;padding:.4rem 0;border-bottom:1px solid var(--line)}.row span:first-child{flex:1;overflow-wrap:anywhere}
+.row button{width:auto;margin:0}
+.bar{height:10px;border-radius:9px;background:var(--line);overflow:hidden;margin:.4rem 0}.bar i{display:block;height:100%;background:var(--g)}
+.mute{color:var(--mute);font-size:.85rem}
+</style></head><body><main>
+<h1>🏡 Home Sweet Home - Ramani Mayuri</h1>
+<div class="card" id="lock"><input type="password" id="pw" placeholder="Password" aria-label="Password"><button class="go" id="open">Open</button></div>
+<p id="msg" class="mute" role="status"></p>
+<div id="app" hidden>
+<div class="card">
+<div class="tabs"><button data-t="expense">Expense</button><button data-t="income">Income</button><button data-t="payback">Pay back Mom</button></div>
+<select id="kind" aria-label="Type"></select>
+<input id="amt" type="number" inputmode="numeric" placeholder="Amount (₹)" aria-label="Amount">
+<input id="ttl" placeholder="Title" aria-label="Title">
+<input id="rem" placeholder="Remark (optional)" aria-label="Remark">
+<select id="who" aria-label="Who"></select>
+<input id="date" type="date" aria-label="Date">
+<button class="go" id="add">Save</button>
+</div>
+<div id="out"></div>
+<div class="card"><h2>Total cost of the house</h2><p class="mute">Flat price plus registration and other buying costs</p><input id="price" type="number" inputmode="numeric" aria-label="Total cost"><button id="savePrice">Save cost</button></div>
+<button id="logout">Log out</button>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rs=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const today=()=>new Date().toLocaleDateString('en-CA');
+let key='',data={entries:[],price:0},tab='expense';
+try{key=localStorage.getItem('hk')||''}catch{}
+const TABS={
+expense:{kinds:['Buying the house','Running cost'],who:['Me','Mom','Brother'],label:'Paid by '},
+income:{kinds:['Rent','Other income'],who:['Me','Mom','Brother'],label:'Received by '},
+payback:{kinds:['Paid back to Mom'],who:['Me','Brother'],label:'Paid by '}};
+function setTab(t){
+  tab=t;const c=TABS[t];
+  $('kind').innerHTML=c.kinds.map(k=>`<option>${k}</option>`).join('');
+  $('who').innerHTML=c.who.map(w=>`<option value="${w}">${c.label}${w}</option>`).join('');
+  document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==t));
+}
+async function call(body={}){
+  $('msg').textContent='Syncing…';
+  try{
+    const r=await fetch('/api/house',{method:'POST',headers:{'Content-Type':'application/json','x-key':encodeURIComponent(key)},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw Error(j.error||'Server error '+r.status);
+    data=j;try{localStorage.setItem('hk',key)}catch{}
+    $('lock').hidden=true;$('app').hidden=false;$('price').value=data.price||'';$('msg').textContent='';render();return true;
+  }catch(e){$('msg').textContent='Not saved or loaded: '+e.message;return false}
+}
+function render(){
+  const E=data.entries,sum=f=>E.filter(f).reduce((s,e)=>s+e.a,0),y=today().slice(0,4),m=today().slice(0,7);
+  const buy=e=>e.k=='Buying the house',rent=e=>e.k=='Rent',run=e=>e.k=='Running cost';
+  const paid=sum(buy),cost=Math.max(data.price,paid),pct=n=>cost?(n/cost*100).toFixed(2)+'%':'–';
+  const year=f=>e=>f(e)&&e.d.startsWith(y);
+  const yields=(title,r,c)=>`<div class="row"><span>${title}<br><span class="mute">rent ${rs(r)}, running ${rs(c)}</span></span><span>Gross <b>${pct(r)}</b><br>Net <b>${pct(r-c)}</b></span></div>`;
+  const last=E.filter(rent).sort((a,b)=>a.d.localeCompare(b.d)).pop();
+  const back=sum(e=>e.k=='Paid back to Mom'),momPut=sum(e=>buy(e)&&e.w=='Mom');
+  const share=w=>w=='Mom'?momPut-back:sum(e=>buy(e)&&e.w==w)+sum(e=>e.k=='Paid back to Mom'&&e.w==w);
+  const recovered=sum(e=>e.k=='Rent'||e.k=='Other income')-sum(run);
+  $('out').innerHTML=(last&&!E.some(e=>rent(e)&&e.d.startsWith(m))?'<div class="card">🔔 <b>No rent logged this month yet.</b></div>':'')
+  +`<div class="card"><h2>Buying</h2><div class="row"><span>Paid so far</span><b>${rs(paid)}</b></div><div class="row"><span>Still to pay</span><b>${data.price?rs(Math.max(0,data.price-paid)):'Add total cost below'}</b></div><div class="bar"><i style="width:${cost?paid/cost*100:0}%"></i></div></div>`
+  +`<div class="card"><h2>Who owns how much</h2>${['Me','Brother','Mom'].map(w=>`<div class="row"><span>${w}</span><b>${rs(share(w))} (${paid?(share(w)/paid*100).toFixed(1):0}%)</b></div>`).join('')}<p>Paid back to Mom: <b>${rs(back)}</b>. Left to pay her: <b>${rs(momPut-back)}</b></p><div class="bar"><i style="width:${momPut?Math.min(100,back/momPut*100):0}%"></i></div><p class="mute">A family record of money put in, not legal ownership.</p></div>`
+  +`<div class="card"><h2>Rental yield</h2>${yields(y,sum(year(rent)),sum(year(run)))}${yields('Overall',sum(rent),sum(run))}${last?`<p>At the latest rent, a full year is <b>${pct(last.a*12)}</b> gross.</p>`:''}<p class="mute">Yield = amount ÷ total cost of the house. Recovered so far: ${rs(recovered)} (${pct(recovered)}).</p></div>`
+  +`<div class="card"><h2>History</h2>${[...E].sort((a,b)=>b.d.localeCompare(a.d)).map(e=>`<div class="row"><span><b>${esc(e.t)}</b><br><span class="mute">${e.d}, ${esc(e.k)}, ${esc(e.w)}${e.r?'<br>'+esc(e.r):''}</span></span><b>${rs(e.a)}</b><button data-del="${esc(e.id)}" aria-label="Delete">✕</button></div>`).join('')||'<p class="mute">Nothing yet.</p>'}</div>`;
+}
+$('open').onclick=()=>{key=$('pw').value.trim();if(key)call()};
+$('pw').onkeydown=e=>{if(e.key=='Enter')$('open').click()};
+$('add').onclick=async()=>{
+  const a=+$('amt').value;if(!(a>0)){$('msg').textContent='Enter an amount.';return}
+  $('add').disabled=true;
+  const ok=await call({add:{id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),k:$('kind').value,a,t:$('ttl').value.trim()||$('kind').value,r:$('rem').value.trim(),w:$('who').value,d:$('date').value||today()}});
+  if(ok){$('amt').value=$('ttl').value=$('rem').value='';$('msg').textContent='Saved ✅'}
+  $('add').disabled=false;
+};
+$('savePrice').onclick=()=>call({price:+$('price').value||0});
+document.onclick=e=>{
+  const d=e.target.closest('button')?.dataset;if(!d)return;
+  if(d.t)setTab(d.t);
+  if(d.del&&confirm('Delete this entry?'))call({del:d.del});
+};
+$('logout').onclick=()=>{try{localStorage.removeItem('hk')}catch{}location.reload()};
+$('date').value=today();setTab('expense');if(key)call();
+</script></body></html>
